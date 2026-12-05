@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../storage';
+
+@theme {
+    --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
+
+    --color-navy-950: #0b1730;
+    --color-navy-900: #10213f;
+    --color-navy-800: #182d52;
+    --color-navy-700: #243d6b;
+    --color-navy-200: #c9d3e6;
+    --color-navy-100: #e4e9f3;
+    --color-navy-50: #f1f4f9;
+
+    --color-accent-700: #1d4fa8;
+    --color-accent-600: #2563c7;
+    --color-accent-100: #dfe9fa;
+    --color-accent-50: #eff4fc;
+
+    --color-canvas: #f5f6f8;
+    --color-line: #e3e6eb;
+}
+
+html {
+    background: var(--color-canvas);
+}
+
+body {
+    color: var(--color-slate-800);
+    font-feature-settings: 'tnum';
+    -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-accent-600);
+    outline-offset: 2px;
+}
+
+/* Keeps order numbers and phone numbers readable inside right-to-left text. */
+.ltr-num {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+dialog::backdrop {
+    background: rgb(11 23 48 / 0.45);
+}
+
+@media print {
+    html,
+    body {
+        background: #fff;
+    }
+}
