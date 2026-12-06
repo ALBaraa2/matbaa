@@ -90,6 +90,37 @@ export interface Order {
     customer?: Customer;
     creator?: StaffMember;
     operator?: StaffMember;
+    receiver?: StaffMember;
+    deliverer?: StaffMember;
     events?: OrderEvent[];
     attachment?: Attachment;
+}
+
+export interface Durations {
+    to_printing: number | null;
+    printing: number | null;
+    to_delivery_clerk: number | null;
+    to_external_receipt: number | null;
+    to_customer: number | null;
+    total: number | null;
+}
+
+export interface PageLink {
+    url?: string;
+    label: string;
+    page?: number;
+    active?: boolean;
+}
+
+/** The paginator JSON the Go backend sends (pagination.Paginator). */
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    from: number | null;
+    to: number | null;
+    total: number;
+    links: PageLink[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
 }

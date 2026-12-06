@@ -1,9 +1,14 @@
 package models
 
 import (
+	"cmp"
+	"context"
+	"slices"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 type OrderStatus string
@@ -97,8 +102,97 @@ type Order struct {
 	Customer   *Customer        `json:"customer,omitzero" model:"belongs_to"`
 	Creator    *User            `json:"creator,omitzero" model:"belongs_to,foreign_key=created_by"`
 	Operator   *User            `json:"operator,omitzero" model:"belongs_to"`
+	Receiver   *User            `json:"receiver,omitzero" model:"belongs_to,foreign_key=received_for_delivery_by"`
+	Deliverer  *User            `json:"deliverer,omitzero" model:"belongs_to,foreign_key=delivered_by"`
 	Events     []OrderEvent     `json:"events,omitzero" model:"has_many"`
 	Attachment *OrderAttachment `json:"attachment,omitzero" model:"has_one"`
+}
+
+// Orders are addressed by their number in URLs, like /orders/PR-2026-00001.
+func (Order) RouteKeyName() string { return "number" }
+
+// OrdersVisibleTo starts a query over the orders the user may see. External orders
+// never pass through the printing staff, so operators don't see them...
+func OrdersVisibleTo(user *User) *model.Builder[Order] {
+	query := model.Query[Order]()
+	if user.Role == Operator {
+		query = query.WhereEq("print_location", Internal)
+	}
+
+	return query
+}
+
+// HideAccountFrom clears account and payment details, and their timeline entries,
+// for roles that may not see them...
+func (o *Order) HideAccountFrom(user *User) {
+	if user.CanViewAccount() {
+		return
+	}
+
+	o.AccountStatus = nil
+	o.PaymentMethod = nil
+	o.SettledAt = nil
+	o.SettledBy = nil
+	o.SettlementMethod = nil
+	o.Events = slices.DeleteFunc(o.Events, func(e OrderEvent) bool {
+		return e.Type == AccountRecorded || e.Type == AccountSettled
+	})
+}
+
+// SortEvents puts the timeline oldest first, keeping stage order for events that share a moment.
+func (o *Order) SortEvents() {
+	slices.SortStableFunc(o.Events, func(a, b OrderEvent) int {
+		return cmp.Or(a.At.Compare(b.At), cmp.Compare(slices.Index(eventOrder, a.Type), slices.Index(eventOrder, b.Type)))
+	})
+}
+
+var eventOrder = []EventType{
+	Created, Started, Completed, ReceivedForDelivery, ArrivedExternally, ReceivedExternally,
+	ReadyExternally, DeliveredToCustomer, AccountRecorded, AccountSettled, CancelledByStaff,
+}
+
+// Durations are the time each stage took, in milliseconds, or nil while a stage is unfinished.
+type Durations struct {
+	ToPrinting        *int64 `json:"to_printing"`
+	Printing          *int64 `json:"printing"`
+	ToDeliveryClerk   *int64 `json:"to_delivery_clerk"`
+	ToExternalReceipt *int64 `json:"to_external_receipt"`
+	ToCustomer        *int64 `json:"to_customer"`
+	Total             *int64 `json:"total"`
+}
+
+func (o *Order) Durations() Durations {
+	durations := Durations{
+		ToPrinting:      between(&o.CreatedAt, o.StartedAt),
+		Printing:        between(o.StartedAt, o.CompletedAt),
+		ToDeliveryClerk: between(o.CompletedAt, o.ReceivedForDeliveryAt),
+		ToCustomer:      between(o.ReceivedForDeliveryAt, o.DeliveredAt),
+		Total:           between(&o.CreatedAt, o.DeliveredAt),
+	}
+	if o.PrintLocation == External {
+		durations.ToExternalReceipt = between(&o.CreatedAt, o.ReceivedForDeliveryAt)
+	}
+
+	return durations
+}
+
+func between(from, to *time.Time) *int64 {
+	if from == nil || to == nil {
+		return nil
+	}
+	ms := to.Sub(*from).Milliseconds()
+
+	return &ms
+}
+
+func ViewOrder(order *Order) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		if user.Role == Operator && order.PrintLocation == External {
+			return auth.DenyAsNotFound()
+		}
+
+		return nil
+	}
 }
 
 type EventType string
