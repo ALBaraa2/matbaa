@@ -225,7 +225,8 @@ type OrderEvent struct {
 	At      time.Time              `json:"at"`
 	Details *db.JSON[EventDetails] `json:"details"`
 
-	User *User `json:"user,omitzero" model:"belongs_to"`
+	User  *User  `json:"user,omitzero" model:"belongs_to"`
+	Order *Order `json:"order,omitzero" model:"belongs_to"`
 }
 
 type OrderAttachment struct {

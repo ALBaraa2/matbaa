@@ -58,6 +58,7 @@ export interface OrderEvent {
     type: EventType;
     at: string;
     user?: StaffMember;
+    order?: Order;
     details: { account_status?: AccountStatus; payment_method?: PaymentMethod } | null;
 }
 
@@ -126,4 +127,36 @@ export interface Paginated<T> {
     links: PageLink[];
     prev_page_url: string | null;
     next_page_url: string | null;
+}
+
+/** Order counts for the dashboards (actions.Overview). */
+export interface Overview {
+    total: number;
+    today: number;
+    pending: number;
+    in_progress: number;
+    external_waiting: number;
+    external_arrived: number;
+    ready: number;
+    delivered: number;
+    delivered_today: number;
+    cancelled: number;
+    paid: number;
+    on_account: number;
+}
+
+export interface StaffCount {
+    id: number;
+    name: string;
+    count: number;
+    average_ms: number | null;
+}
+
+/** Print times and work per employee (actions.Performance). */
+export interface Performance {
+    average_ms: number | null;
+    threshold_ms: number | null;
+    slow: { number: string; printing_ms: number }[];
+    operators: StaffCount[];
+    clerks: StaffCount[];
 }
