@@ -111,7 +111,7 @@ function printReport() {
         <StatCard label="مرحّلة على الحساب" :value="totals.on_account" :icon="BookUser" />
     </div>
 
-    <div class="mb-5"><PerformancePanel :performance="performance" /></div>
+    <div class="mb-5"><PerformancePanel :performance="performance" hint="ضمن الفترة المختارة" /></div>
 
     <AppCard>
         <CardHeader title="الطلبات ضمن الفترة" hint="مراحل كل طلب والموظف المسؤول عنها" />

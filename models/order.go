@@ -122,6 +122,12 @@ func OrdersVisibleTo(user *User) *model.Builder[Order] {
 	return query
 }
 
+// AwaitingSettlement narrows a query to delivered orders charged to the customer's
+// account that nobody has settled yet.
+func AwaitingSettlement(query *model.Builder[Order]) *model.Builder[Order] {
+	return query.WhereEq("status", Delivered).WhereEq("account_status", OnAccount).WhereNull("settled_at")
+}
+
 // HideAccountFrom clears account and payment details, and their timeline entries,
 // for roles that may not see them...
 func (o *Order) HideAccountFrom(user *User) {

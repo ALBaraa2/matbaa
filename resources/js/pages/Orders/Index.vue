@@ -94,6 +94,7 @@ const selectClass = `${controlClass.replace('w-full ', '')} h-10 w-auto min-w-40
             >
                 <option value="">كل حالات الحساب</option>
                 <option v-for="(label, value) in accountStatusLabels" :key="value" :value="value">{{ label }}</option>
+                <option value="unsettled">مرحّل وبانتظار التسوية</option>
             </select>
         </div>
         <OrdersTable :orders="orders.data" empty="لا توجد طلبات مطابقة للبحث" />

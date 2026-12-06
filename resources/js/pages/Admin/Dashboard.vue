@@ -22,7 +22,13 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import StatCard from '@/components/ui/StatCard.vue';
 import type { Order, OrderEvent, Overview, Performance } from '@/types';
 
-defineProps<{ overview: Overview; performance: Performance; activity: OrderEvent[]; latest: Order[] }>();
+defineProps<{
+    overview: Overview;
+    performance: Performance;
+    performanceDays: number;
+    activity: OrderEvent[];
+    latest: Order[];
+}>();
 </script>
 
 <template>
@@ -56,7 +62,7 @@ defineProps<{ overview: Overview; performance: Performance; activity: OrderEvent
         </AppCard>
     </div>
 
-    <div class="mb-5"><PerformancePanel :performance="performance" /></div>
+    <div class="mb-5"><PerformancePanel :performance="performance" :hint="`آخر ${performanceDays} يوماً`" /></div>
 
     <AppCard>
         <CardHeader title="أحدث الطلبات">

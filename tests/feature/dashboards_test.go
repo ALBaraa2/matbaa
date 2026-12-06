@@ -151,3 +151,23 @@ func TestEachRoleSeesOnlyItsOwnDashboard(t *testing.T) {
 	client.ActingAs(&heba).Get("/admin").AssertRedirect("/delivery")
 	client.ActingAs(&heba).Get("/printing").AssertRedirect("/delivery")
 }
+
+func TestTheAdminDashboardMeasuresOnlyTheLastThirtyDays(t *testing.T) {
+	client := tests.New(t)
+	admin := staff(client, models.Admin)
+	sami := staff(client, models.Operator)
+	started := time.Now().AddDate(0, 0, -40)
+	completed := started.Add(time.Hour)
+	old := client.Create(factories.Order, withStatus(models.Ready), func(o *models.Order) {
+		o.OperatorID = &sami.ID
+		o.StartedAt = &started
+		o.CompletedAt = &completed
+	})
+	backdate(t, client, &old, db.Values{"created_at": started})
+
+	client.ActingAs(&admin).Get("/admin").
+		AssertProp("performanceDays", 30).
+		AssertProp("performance.average_ms", nil).
+		AssertProp("performance.operators.0.count", 0).
+		AssertProp("overview.total", 1)
+}

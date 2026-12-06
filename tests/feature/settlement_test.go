@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xuri/excelize/v2"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
@@ -129,4 +130,33 @@ func TestTheExcelExportShowsSettledAccounts(t *testing.T) {
 	if rows[1][7] != "مرحّل — تمت التسوية" || !strings.HasPrefix(rows[1][9], "بال بي (PalPay) · ") {
 		t.Fatalf("account columns = %v", rows[1][7:10])
 	}
+}
+
+func TestTheDeliveryDashboardShowsTheOldestFiftyUnsettledAccounts(t *testing.T) {
+	client := tests.New(t)
+	heba := staff(client, models.Delivery)
+	oldest := onAccountOrder(client)
+	backdate(t, client, &oldest, db.Values{"delivered_at": time.Now().AddDate(0, 0, -90)})
+	for range 51 {
+		onAccountOrder(client)
+	}
+
+	client.ActingAs(&heba).Get("/delivery").
+		AssertProp("stats.on_account", 52).
+		AssertProp("settlementListSize", 50).
+		AssertProp("awaitingSettlement.0.number", oldest.Number).
+		AssertPropMissing("awaitingSettlement.50")
+}
+
+func TestOrdersCanBeFilteredToUnsettledAccounts(t *testing.T) {
+	client := tests.New(t)
+	heba := staff(client, models.Delivery)
+	waiting := onAccountOrder(client)
+	settled := onAccountOrder(client)
+	act(client, &heba, settled, "settlement", url.Values{"payment_method": {"cash"}})
+
+	client.ActingAs(&heba).Get("/orders?account_status=unsettled").
+		AssertProp("orders.total", 1).
+		AssertProp("orders.data.0.number", waiting.Number)
+	client.ActingAs(&heba).Get("/orders?account_status=on_account").AssertProp("orders.total", 2)
 }

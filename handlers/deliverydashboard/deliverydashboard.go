@@ -9,6 +9,8 @@ import (
 	"app/models"
 )
 
+const settlementListSize = 50
+
 func Show(r *web.Request) *web.Response {
 	clerk := models.CurrentUser(r)
 
@@ -53,13 +55,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	awaitingSettlement, err := model.Query[models.Order]().
-		With("customer", "deliverer").
-		WhereEq("status", models.Delivered).
-		WhereEq("account_status", models.OnAccount).
-		WhereNull("settled_at").
-		OrderBy("delivered_at").
-		Get(r)
+	// Unpaid accounts pile up over months, so the dashboard shows the oldest few and
+	// links to the full list...
+	awaitingSettlement, err := models.AwaitingSettlement(model.Query[models.Order]()).With("customer", "deliverer").OrderBy("delivered_at").Limit(settlementListSize).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,5 +78,6 @@ func Show(r *web.Request) *web.Response {
 			"delivered_today": overview.DeliveredToday,
 			"on_account":      overview.OnAccount,
 		},
+		"settlementListSize": settlementListSize,
 	})
 }

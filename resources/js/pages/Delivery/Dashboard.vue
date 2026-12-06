@@ -24,6 +24,7 @@ const props = defineProps<{
     others: Order[];
     completed: Order[];
     awaitingSettlement: Order[];
+    settlementListSize: number;
     stats: { delivered_today: number; on_account: number };
 }>();
 
@@ -186,9 +187,17 @@ const sections = computed(() => [
 
         <AppCard>
             <CardHeader
-                :title="`حسابات مرحّلة بانتظار التسوية (${awaitingSettlement.length})`"
-                hint="سجّل السداد عندما يدفع الزبون المبلغ المرحّل"
-            />
+                :title="`حسابات مرحّلة بانتظار التسوية (${stats.on_account})`"
+                :hint="
+                    stats.on_account > awaitingSettlement.length
+                        ? `أقدم ${awaitingSettlement.length} حساباً. سجّل السداد عندما يدفع الزبون المبلغ المرحّل`
+                        : 'سجّل السداد عندما يدفع الزبون المبلغ المرحّل'
+                "
+            >
+                <template v-if="stats.on_account > awaitingSettlement.length" #action>
+                    <AppButton href="/orders?account_status=unsettled" variant="ghost" size="sm">عرض الكل</AppButton>
+                </template>
+            </CardHeader>
             <DataTable
                 :columns="settlementColumns"
                 :rows="awaitingSettlement"

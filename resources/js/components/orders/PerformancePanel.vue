@@ -6,13 +6,13 @@ import CardHeader from '@/components/ui/CardHeader.vue';
 import { formatDuration, SLOW_FACTOR } from '@/lib/tracking';
 import type { Performance } from '@/types';
 
-defineProps<{ performance: Performance }>();
+defineProps<{ performance: Performance; hint?: string }>();
 </script>
 
 <template>
     <div class="grid items-start gap-5 xl:grid-cols-3">
         <AppCard>
-            <CardHeader title="وقت التنفيذ" />
+            <CardHeader title="وقت التنفيذ" :hint="hint" />
             <div class="flex items-center gap-3 border-b border-line px-5 py-4">
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700">
                     <Timer :size="18" aria-hidden="true" />
@@ -46,7 +46,7 @@ defineProps<{ performance: Performance }>();
         </AppCard>
 
         <AppCard>
-            <CardHeader title="طلبات أنجزها موظفو الطباعة" />
+            <CardHeader title="طلبات أنجزها موظفو الطباعة" :hint="hint" />
             <ul class="divide-y divide-line">
                 <li
                     v-for="staff in performance.operators"
@@ -65,7 +65,7 @@ defineProps<{ performance: Performance }>();
         </AppCard>
 
         <AppCard>
-            <CardHeader title="طلبات سلّمها موظفو التسليم" />
+            <CardHeader title="طلبات سلّمها موظفو التسليم" :hint="hint" />
             <ul class="divide-y divide-line">
                 <li
                     v-for="staff in performance.clerks"

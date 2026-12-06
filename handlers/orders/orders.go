@@ -66,7 +66,12 @@ func Index(r *web.Request) *web.Response {
 	var filters Filters
 	r.QueryInto(&filters)
 
-	page, err := filtered(models.OrdersVisibleTo(user), filters, user).With("customer").Latest("created_at").OrderByDesc("id").Paginate(r, r.Page(25))
+	query, err := filtered(r, models.OrdersVisibleTo(user), filters, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	page, err := query.With("customer").Latest("created_at").OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -146,7 +151,7 @@ func Show(r *web.Request) *web.Response {
 	})
 }
 
-func filtered(query *model.Builder[models.Order], f Filters, user *models.User) *model.Builder[models.Order] {
+func filtered(r *web.Request, query *model.Builder[models.Order], f Filters, user *models.User) (*model.Builder[models.Order], error) {
 	if f.Status != "" {
 		query = query.WhereEq("status", f.Status)
 	}
@@ -157,19 +162,33 @@ func filtered(query *model.Builder[models.Order], f Filters, user *models.User) 
 		query = query.WhereEq("print_location", f.PrintLocation)
 	}
 	if f.AccountStatus != "" && user.CanViewAccount() {
-		query = query.WhereEq("account_status", f.AccountStatus)
+		if f.AccountStatus == "unsettled" {
+			query = models.AwaitingSettlement(query)
+		} else {
+			query = query.WhereEq("account_status", f.AccountStatus)
+		}
 	}
 	if f.Search == "" {
-		return query
+		return query, nil
 	}
 
 	pattern := "%" + f.Search + "%"
 
+	// Matching customers first lets every part of the search use an index; a
+	// sub-query inside the OR would make PostgreSQL read every order...
+	customerIDs, err := model.Query[models.Customer]().
+		WhereLike("name", pattern, false).
+		OrWhereLike("phone", pattern, false).
+		Pluck[int64](r, "id")
+	if err != nil {
+		return nil, err
+	}
+
 	return query.WhereGroup(func(q *model.Builder[models.Order]) *model.Builder[models.Order] {
-		return q.WhereLike("number", pattern, false).
-			OrWhereLike("description", pattern, false).
-			OrWhereHas("customer", func(c *model.Builder[models.Customer]) *model.Builder[models.Customer] {
-				return c.WhereLike("name", pattern, false).OrWhereLike("phone", pattern, false)
-			})
-	})
+		q = q.WhereLike("number", pattern, false).OrWhereLike("description", pattern, false)
+		if len(customerIDs) > 0 {
+			q = q.OrWhereRaw("customer_id = any(?)", customerIDs)
+		}
+		return q
+	}), nil
 }
