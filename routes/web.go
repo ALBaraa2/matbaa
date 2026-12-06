@@ -21,10 +21,14 @@ import (
 	"app/handlers/orderpickups"
 	"app/handlers/orders"
 	"app/handlers/orderstarts"
+	"app/handlers/passwordresets"
 	"app/handlers/passwords"
 	"app/handlers/printingdashboard"
 	"app/handlers/receptiondashboard"
+	"app/handlers/reportexports"
+	"app/handlers/reports"
 	"app/handlers/sessions"
+	"app/handlers/users"
 	"app/middleware"
 	"app/models"
 )
@@ -63,6 +67,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 		route.Middleware(middleware.Only(models.Receptionist, models.Admin)).
 			Post("/orders/{order}/cancellation", ordercancellations.Store).Name("orders.cancel")
+
+		route.Middleware(middleware.Only(models.Admin)).Group(func(route *routing.Router) {
+			route.Get("/users", users.Index).Name("users.index")
+			route.Post("/users", users.Store).Name("users.store")
+			route.Patch("/users/{user}", users.Update).Name("users.update")
+			route.Post("/users/{user}/password-reset", passwordresets.Store).Name("users.passwordReset")
+			route.Get("/reports", reports.Index).Name("reports.index")
+			route.Get("/reports/export", reportexports.Show).Name("reports.export")
+		})
 
 		route.Get("/orders", orders.Index).Name("orders.index")
 		route.Get("/orders/{order}", orders.Show).Name("orders.show")

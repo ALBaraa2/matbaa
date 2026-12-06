@@ -240,3 +240,50 @@ type OrderAttachment struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
+
+// Arabic labels for exports. The pages use the same words from resources/js/lib/labels.ts...
+
+func (s OrderStatus) Label() string {
+	return map[OrderStatus]string{
+		Pending:         "بانتظار التنفيذ",
+		InProgress:      "قيد التنفيذ",
+		ExternalWaiting: "بانتظار وصول المطبوعات",
+		ExternalArrived: "وصلت المطبوعات",
+		Ready:           "جاهز للتسليم",
+		Delivered:       "تم التسليم",
+		Cancelled:       "ملغي",
+	}[s]
+}
+
+func (p Priority) Label() string {
+	if p == Urgent {
+		return "مستعجل"
+	}
+
+	return "عادي"
+}
+
+func (l PrintLocation) Label() string {
+	if l == External {
+		return "طباعة خارجية"
+	}
+
+	return "طباعة داخلية"
+}
+
+func (a AccountStatus) Label() string {
+	if a == OnAccount {
+		return "مرحّل على الحساب"
+	}
+
+	return "تم الدفع"
+}
+
+func (m PaymentMethod) Label() string {
+	return map[PaymentMethod]string{
+		Bank:   "بنك",
+		PalPay: "بال بي (PalPay)",
+		Jawwal: "جوال باي (Jawwal Pay)",
+		Cash:   "كاش (Cash)",
+	}[m]
+}
