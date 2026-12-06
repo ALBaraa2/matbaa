@@ -15,7 +15,7 @@ import { computed, type Component } from 'vue';
 import { activityLabels, stageNames } from '@/lib/labels';
 import { formatDate, formatTime } from '@/lib/format';
 import { describeAccount } from '@/lib/orders';
-import type { EventType, Order } from '@/types';
+import type { EventType, Order, OrderEvent } from '@/types';
 
 const props = defineProps<{ order: Order; showAccount: boolean }>();
 
@@ -39,6 +39,13 @@ const stagesByLocation: Record<Order['print_location'], EventType[]> = {
 };
 
 const events = computed(() => props.order.events ?? []);
+
+function eventLabel(event: OrderEvent) {
+    const account = event.details?.account_status;
+    return account
+        ? `${activityLabels[event.type]}: ${describeAccount(account, event.details?.payment_method)}`
+        : activityLabels[event.type];
+}
 const remaining = computed(() => {
     if (props.order.status === 'cancelled') return [];
     const done = new Set(events.value.map((e) => e.type));
@@ -62,12 +69,7 @@ const remaining = computed(() => {
                 <component :is="icons[event.type]" :size="14" aria-hidden="true" />
             </span>
             <div class="min-w-0 pt-0.5">
-                <p class="text-sm font-medium text-slate-800">
-                    {{ activityLabels[event.type] }}
-                    <template v-if="event.details?.account_status">
-                        : {{ describeAccount(event.details.account_status, event.details.payment_method) }}
-                    </template>
-                </p>
+                <p class="text-sm font-medium text-slate-800">{{ eventLabel(event) }}</p>
                 <p class="mt-0.5 text-xs leading-5 text-slate-500">بواسطة {{ event.user?.name }}</p>
                 <p class="text-xs leading-5 text-slate-500">
                     <span class="font-medium text-slate-600">{{ formatTime(event.at) }}</span> ·

@@ -141,6 +141,7 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Orders/Show", inertia.Props{
 		"order":     order,
 		"durations": order.Durations(),
+		"canCancel": actions.CanCancel(user, &order),
 	})
 }
 

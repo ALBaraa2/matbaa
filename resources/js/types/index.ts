@@ -74,6 +74,9 @@ export interface Order {
     specs: string;
     notes: string;
     status: OrderStatus;
+    created_by: number;
+    operator_id: number | null;
+    received_for_delivery_by: number | null;
     created_at: string;
     started_at: string | null;
     completed_at: string | null;

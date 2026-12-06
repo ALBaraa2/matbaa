@@ -138,15 +138,7 @@ func localYear(ctx context.Context) int {
 }
 
 func recordEvent(ctx context.Context, order *models.Order, user *models.User, kind models.EventType, details *models.EventDetails) error {
-	event := models.OrderEvent{OrderID: order.ID, Type: kind, UserID: user.ID, At: date.Now(ctx)}
-	if details != nil {
-		event.Details = new(db.NewJSON(*details))
-	}
-	if err := model.Create(ctx, &event); err != nil {
-		return fmt.Errorf("record %s event: %w", kind, err)
-	}
-
-	return nil
+	return recordEventAt(ctx, order, user, kind, date.Now(ctx), details)
 }
 
 // attachFile stores the upload under a random name; the customer's own filename is

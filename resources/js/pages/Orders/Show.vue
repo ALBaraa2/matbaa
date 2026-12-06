@@ -4,6 +4,7 @@ import { ArrowRight, StickyNote } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AccountBadge from '@/components/orders/AccountBadge.vue';
 import AttachmentCard from '@/components/orders/AttachmentCard.vue';
+import OrderActions from '@/components/orders/OrderActions.vue';
 import LocationBadge from '@/components/orders/LocationBadge.vue';
 import OrderTimeline from '@/components/orders/OrderTimeline.vue';
 import PriorityBadge from '@/components/orders/PriorityBadge.vue';
@@ -17,7 +18,7 @@ import { canViewAccount } from '@/lib/orders';
 import { formatDuration } from '@/lib/tracking';
 import type { Durations, Order } from '@/types';
 
-const props = defineProps<{ order: Order; durations: Durations }>();
+const props = defineProps<{ order: Order; durations: Durations; canCancel: boolean }>();
 
 const page = usePage();
 const showAccount = computed(() => canViewAccount(page.props.auth.user?.role));
@@ -64,6 +65,9 @@ function back() {
                 <StatusBadge :status="order.status" />
                 <AccountBadge v-if="showAccount && order.account_status" :status="order.account_status" />
             </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 print:hidden">
+            <OrderActions :order="order" :can-cancel="canCancel" />
         </div>
     </div>
 
