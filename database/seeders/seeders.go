@@ -42,7 +42,7 @@ func staff(ctx context.Context) error {
 		{Name: "محمود الحياري", Username: "mahmoud", Role: models.Admin},
 	}
 	for _, employee := range employees {
-		if err := createUser(ctx, employee, "password"); err != nil {
+		if err := createUser(ctx, employee, "123"); err != nil {
 			return err
 		}
 	}

@@ -16,6 +16,20 @@ const (
 	Admin        Role = "admin"
 )
 
+// Home names the route of the role's own dashboard.
+func (r Role) Home() string {
+	switch r {
+	case Receptionist:
+		return "reception"
+	case Operator:
+		return "printing"
+	case Delivery:
+		return "delivery"
+	default:
+		return "admin"
+	}
+}
+
 type User struct {
 	ID            int64      `json:"id"`
 	Name          string     `json:"name"`
