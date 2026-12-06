@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { Ban, CheckCircle2, HandHelping, Lock, PackageCheck, PackageOpen, Play } from 'lucide-vue-next';
+import { Ban, CheckCircle2, HandHelping, Lock, PackageCheck, PackageOpen, Play, Wallet } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import ConfirmDeliveryDialog from '@/components/orders/ConfirmDeliveryDialog.vue';
+import SettleAccountDialog from '@/components/orders/SettleAccountDialog.vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import type { Order } from '@/types';
 
-const props = defineProps<{ order: Order; canCancel: boolean }>();
+const props = withDefaults(defineProps<{ order: Order; canCancel: boolean; canSettle?: boolean }>(), {
+    canSettle: false,
+});
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const role = computed(() => user.value?.role);
 const delivering = ref(false);
 const cancelling = ref(false);
+const settling = ref(false);
 const busy = ref(false);
 
 const heldByOtherOperator = computed(
@@ -93,6 +97,11 @@ function run(step: string, onFinish?: () => void) {
             <Lock :size="14" aria-hidden="true" /> لدى {{ order.receiver?.name }}
         </span>
     </template>
+
+    <AppButton v-if="canSettle" variant="accent" @click="settling = true">
+        <Wallet :size="15" aria-hidden="true" /> تسوية الحساب
+    </AppButton>
+    <SettleAccountDialog v-if="canSettle" v-model:open="settling" :order="order" />
 
     <AppButton v-if="canCancel" variant="danger" @click="cancelling = true">
         <Ban :size="15" aria-hidden="true" /> إلغاء الطلب

@@ -23,6 +23,7 @@ const props = defineProps<{
     mine: Order[];
     others: Order[];
     completed: Order[];
+    awaitingSettlement: Order[];
     stats: { delivered_today: number; on_account: number };
 }>();
 
@@ -52,6 +53,13 @@ const othersColumns: Column[] = [
     ...job,
     { key: 'received', header: 'وقت الاستلام', class: 'whitespace-nowrap text-slate-500' },
     { key: 'holder', header: 'الموظف المسؤول' },
+];
+const settlementColumns: Column[] = [
+    { key: 'order', header: 'الطلب' },
+    { key: 'customer', header: 'الزبون' },
+    { key: 'delivered', header: 'تاريخ التسليم', class: 'whitespace-nowrap text-slate-500' },
+    { key: 'clerk', header: 'موظف التسليم', class: 'whitespace-nowrap' },
+    { key: 'actions', header: 'الإجراءات' },
 ];
 const completedColumns: Column[] = [
     { key: 'order', header: 'الطلب' },
@@ -177,6 +185,42 @@ const sections = computed(() => [
         </AppCard>
 
         <AppCard>
+            <CardHeader
+                :title="`حسابات مرحّلة بانتظار التسوية (${awaitingSettlement.length})`"
+                hint="سجّل السداد عندما يدفع الزبون المبلغ المرحّل"
+            />
+            <DataTable
+                :columns="settlementColumns"
+                :rows="awaitingSettlement"
+                :row-key="(o) => o.id"
+                empty="لا توجد حسابات مرحّلة بانتظار التسوية"
+            >
+                <template #cell-order="{ row }"><OrderNumber :number="row.number" /></template>
+                <template #cell-customer="{ row }">
+                    <p class="font-medium text-slate-800">{{ row.customer?.name }}</p>
+                    <p class="ltr-num text-xs text-slate-500">{{ row.customer?.phone }}</p>
+                </template>
+                <template #cell-delivered="{ row }">{{
+                    row.delivered_at ? formatDateTime(row.delivered_at) : ''
+                }}</template>
+                <template #cell-clerk="{ row }">{{ row.deliverer?.name }}</template>
+                <template #cell-actions="{ row }">
+                    <div class="flex items-center gap-2">
+                        <OrderActions :order="row" :can-cancel="false" can-settle />
+                        <AppButton
+                            :href="`/orders/${row.number}`"
+                            variant="ghost"
+                            size="sm"
+                            :aria-label="`تفاصيل الطلب ${row.number}`"
+                        >
+                            <Eye :size="15" aria-hidden="true" />
+                        </AppButton>
+                    </div>
+                </template>
+            </DataTable>
+        </AppCard>
+
+        <AppCard>
             <CardHeader title="آخر الطلبات المسلّمة" hint="آخر 20 طلباً" />
             <DataTable
                 :columns="completedColumns"
@@ -187,7 +231,7 @@ const sections = computed(() => [
                 <template #cell-order="{ row }"><OrderNumber :number="row.number" /></template>
                 <template #cell-customer="{ row }">{{ row.customer?.name }}</template>
                 <template #cell-account="{ row }">
-                    <AccountBadge v-if="row.account_status" :status="row.account_status" />
+                    <AccountBadge v-if="row.account_status" :status="row.account_status" :settled="!!row.settled_at" />
                 </template>
                 <template #cell-method="{ row }">
                     <template v-if="row.payment_method">{{ paymentMethodLabels[row.payment_method] }}</template>

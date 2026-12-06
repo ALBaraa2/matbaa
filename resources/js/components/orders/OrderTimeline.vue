@@ -12,7 +12,7 @@ import {
     Wallet,
 } from 'lucide-vue-next';
 import { computed, type Component } from 'vue';
-import { activityLabels, stageNames } from '@/lib/labels';
+import { activityLabels, paymentMethodLabels, stageNames } from '@/lib/labels';
 import { formatDate, formatTime } from '@/lib/format';
 import { describeAccount } from '@/lib/orders';
 import type { EventType, Order, OrderEvent } from '@/types';
@@ -42,9 +42,11 @@ const events = computed(() => props.order.events ?? []);
 
 function eventLabel(event: OrderEvent) {
     const account = event.details?.account_status;
-    return account
-        ? `${activityLabels[event.type]}: ${describeAccount(account, event.details?.payment_method)}`
-        : activityLabels[event.type];
+    const method = event.details?.payment_method;
+    if (account) return `${activityLabels[event.type]}: ${describeAccount(account, method)}`;
+    if (event.type === 'account_settled' && method)
+        return `${activityLabels[event.type]}: ${paymentMethodLabels[method]}`;
+    return activityLabels[event.type];
 }
 const remaining = computed(() => {
     if (props.order.status === 'cancelled') return [];

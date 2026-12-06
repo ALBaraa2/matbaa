@@ -142,6 +142,7 @@ func Show(r *web.Request) *web.Response {
 		"order":     order,
 		"durations": order.Durations(),
 		"canCancel": actions.CanCancel(user, &order),
+		"canSettle": user.CanViewAccount() && actions.IsAwaitingSettlement(&order),
 	})
 }
 

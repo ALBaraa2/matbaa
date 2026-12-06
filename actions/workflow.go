@@ -148,6 +148,31 @@ func Deliver(ctx context.Context, clerk *models.User, orderID int64, delivery De
 	})
 }
 
+// SettleAccount records that the customer paid for an order that was charged to
+// their account at delivery...
+func SettleAccount(ctx context.Context, user *models.User, orderID int64, method models.PaymentMethod) (models.Order, error) {
+	return step(ctx, orderID, func(ctx context.Context, order *models.Order) error {
+		if !IsAwaitingSettlement(order) {
+			return refuse("لا يوجد حساب مرحّل بانتظار التسوية لهذا الطلب")
+		}
+
+		now := date.Now(ctx)
+		if err := model.Update(ctx, order, db.Values{
+			"settled_at": now, "settled_by": user.ID, "settlement_method": method,
+		}); err != nil {
+			return err
+		}
+
+		return recordEventAt(ctx, order, user, models.AccountSettled, now, &models.EventDetails{PaymentMethod: &method})
+	})
+}
+
+func IsAwaitingSettlement(order *models.Order) bool {
+	return order.Status == models.Delivered &&
+		order.AccountStatus != nil && *order.AccountStatus == models.OnAccount &&
+		order.SettledAt == nil
+}
+
 // Reception may cancel an order nobody has started; once work has begun only an admin may...
 func CancelOrder(ctx context.Context, user *models.User, orderID int64) (models.Order, error) {
 	return step(ctx, orderID, func(ctx context.Context, order *models.Order) error {

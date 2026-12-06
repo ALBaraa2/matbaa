@@ -53,17 +53,29 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	awaitingSettlement, err := model.Query[models.Order]().
+		With("customer", "deliverer").
+		WhereEq("status", models.Delivered).
+		WhereEq("account_status", models.OnAccount).
+		WhereNull("settled_at").
+		OrderBy("delivered_at").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	overview, err := actions.OrderOverview(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("Delivery/Dashboard", inertia.Props{
-		"awaitingPickup": awaitingPickup,
-		"external":       external,
-		"mine":           mine,
-		"others":         others,
-		"completed":      completed,
+		"awaitingPickup":     awaitingPickup,
+		"external":           external,
+		"mine":               mine,
+		"others":             others,
+		"completed":          completed,
+		"awaitingSettlement": awaitingSettlement,
 		"stats": map[string]int64{
 			"delivered_today": overview.DeliveredToday,
 			"on_account":      overview.OnAccount,

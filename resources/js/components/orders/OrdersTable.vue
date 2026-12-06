@@ -56,7 +56,7 @@ const columns = computed<Column[]>(() => [
             </p>
         </template>
         <template #cell-account="{ row }">
-            <AccountBadge v-if="row.account_status" :status="row.account_status" />
+            <AccountBadge v-if="row.account_status" :status="row.account_status" :settled="!!row.settled_at" />
             <span v-else class="text-slate-400">—</span>
         </template>
         <template #cell-created="{ row }">

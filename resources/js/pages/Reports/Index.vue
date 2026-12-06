@@ -131,7 +131,7 @@ function printReport() {
             </template>
             <template #cell-status="{ row }"><StatusBadge :status="row.status" /></template>
             <template #cell-account="{ row }">
-                <AccountBadge v-if="row.account_status" :status="row.account_status" />
+                <AccountBadge v-if="row.account_status" :status="row.account_status" :settled="!!row.settled_at" />
                 <span v-else class="text-slate-400">—</span>
                 <p v-if="row.payment_method" class="mt-1 text-xs whitespace-nowrap text-slate-500">
                     {{ paymentMethodLabels[row.payment_method] }}

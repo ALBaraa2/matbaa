@@ -20,6 +20,7 @@ import (
 	"app/handlers/orderdeliveries"
 	"app/handlers/orderpickups"
 	"app/handlers/orders"
+	"app/handlers/ordersettlements"
 	"app/handlers/orderstarts"
 	"app/handlers/passwordresets"
 	"app/handlers/passwords"
@@ -65,6 +66,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 			route.Post("/orders/{order}/external-pickup", externalpickups.Store).Name("orders.externalPickup")
 			route.Post("/orders/{order}/delivery", orderdeliveries.Store).Name("orders.deliver")
 		})
+		route.Middleware(middleware.Only(models.Delivery, models.Admin)).
+			Post("/orders/{order}/settlement", ordersettlements.Store).Name("orders.settle")
 		route.Middleware(middleware.Only(models.Receptionist, models.Admin)).
 			Post("/orders/{order}/cancellation", ordercancellations.Store).Name("orders.cancel")
 

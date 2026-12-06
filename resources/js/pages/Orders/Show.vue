@@ -18,7 +18,7 @@ import { canViewAccount } from '@/lib/orders';
 import { formatDuration } from '@/lib/tracking';
 import type { Durations, Order } from '@/types';
 
-const props = defineProps<{ order: Order; durations: Durations; canCancel: boolean }>();
+const props = defineProps<{ order: Order; durations: Durations; canCancel: boolean; canSettle: boolean }>();
 
 const page = usePage();
 const showAccount = computed(() => canViewAccount(page.props.auth.user?.role));
@@ -63,11 +63,15 @@ function back() {
                 <PriorityBadge :priority="order.priority" />
                 <LocationBadge :location="order.print_location" />
                 <StatusBadge :status="order.status" />
-                <AccountBadge v-if="showAccount && order.account_status" :status="order.account_status" />
+                <AccountBadge
+                    v-if="showAccount && order.account_status"
+                    :status="order.account_status"
+                    :settled="!!order.settled_at"
+                />
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 print:hidden">
-            <OrderActions :order="order" :can-cancel="canCancel" />
+            <OrderActions :order="order" :can-cancel="canCancel" :can-settle="canSettle" />
         </div>
     </div>
 
@@ -198,7 +202,11 @@ function back() {
                     <div v-if="showAccount" class="flex items-center justify-between gap-4 py-2.5">
                         <dt class="shrink-0 text-slate-500">حالة الحساب</dt>
                         <dd>
-                            <AccountBadge v-if="order.account_status" :status="order.account_status" />
+                            <AccountBadge
+                                v-if="order.account_status"
+                                :status="order.account_status"
+                                :settled="!!order.settled_at"
+                            />
                             <span v-else class="text-slate-400">يُحدد عند التسليم</span>
                         </dd>
                     </div>
@@ -208,6 +216,15 @@ function back() {
                     >
                         <dt class="shrink-0 text-slate-500">طريقة الدفع</dt>
                         <dd class="font-medium text-slate-800">{{ paymentMethodLabels[order.payment_method] }}</dd>
+                    </div>
+                    <div v-if="showAccount && order.settled_at" class="flex items-center justify-between gap-4 py-2.5">
+                        <dt class="shrink-0 text-slate-500">تسوية الحساب</dt>
+                        <dd class="text-end font-medium text-slate-800">
+                            <template v-if="order.settlement_method"
+                                >{{ paymentMethodLabels[order.settlement_method] }} ·
+                            </template>
+                            {{ formatDateTime(order.settled_at) }}
+                        </dd>
                     </div>
                     <div class="flex items-center justify-between gap-4 py-2.5">
                         <dt class="shrink-0 text-slate-500">موظف التسليم</dt>

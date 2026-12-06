@@ -60,7 +60,7 @@ func PeriodTotals(ctx context.Context, period Period) (Totals, error) {
 			count(*) as total,
 			count(*) filter (where o.status = 'delivered') as delivered,
 			count(*) filter (where o.account_status = 'paid') as paid,
-			count(*) filter (where o.account_status = 'on_account') as on_account
+			count(*) filter (where o.account_status = 'on_account' and o.settled_at is null) as on_account
 		from orders o where true`+where, args...)
 	if err != nil {
 		return totals, fmt.Errorf("report totals: %w", err)
@@ -107,7 +107,7 @@ func WriteOrdersWorkbook(ctx context.Context, w io.Writer, orders []models.Order
 
 	headers := []any{
 		"رقم الطلب", "الأولوية", "مكان الطباعة", "الزبون", "رقم التواصل", "تاريخ التسجيل", "حالة الطلب",
-		"حالة الحساب", "طريقة الدفع", "موظف الاستقبال", "موظف الطباعة", "موظف التسليم", "مدة التنفيذ",
+		"حالة الحساب", "طريقة الدفع", "التسوية", "موظف الاستقبال", "موظف الطباعة", "موظف التسليم", "مدة التنفيذ",
 		"أطول من المعتاد", "الإجمالي حتى التسليم", "تاريخ ووقت التسليم",
 	}
 	if err := book.SetSheetRow(sheet, "A1", &headers); err != nil {
@@ -131,8 +131,9 @@ func WriteOrdersWorkbook(ctx context.Context, w io.Writer, orders []models.Order
 			nameOrDash(order.Customer, func(c *models.Customer) string { return c.Phone }),
 			order.CreatedAt.In(tz).Format("2006-01-02 15:04"),
 			order.Status.Label(),
-			labelOrDash(order.AccountStatus),
+			accountLabel(order),
 			labelOrDash(order.PaymentMethod),
+			settlement(order, tz),
 			staffName(order.Creator),
 			printedBy(order),
 			staffName(cmp.Or(order.Deliverer, order.Receiver)),
@@ -150,13 +151,29 @@ func WriteOrdersWorkbook(ctx context.Context, w io.Writer, orders []models.Order
 		}
 	}
 
-	if err := book.SetColWidth(sheet, "A", "P", 18); err != nil {
+	if err := book.SetColWidth(sheet, "A", "Q", 18); err != nil {
 		return err
 	}
 
 	_, err = book.WriteTo(w)
 
 	return err
+}
+
+func accountLabel(order models.Order) string {
+	if order.AccountStatus != nil && *order.AccountStatus == models.OnAccount && order.SettledAt != nil {
+		return "مرحّل — تمت التسوية"
+	}
+
+	return labelOrDash(order.AccountStatus)
+}
+
+func settlement(order models.Order, tz *time.Location) string {
+	if order.SettledAt == nil {
+		return "—"
+	}
+
+	return labelOrDash(order.SettlementMethod) + " · " + order.SettledAt.In(tz).Format("2006-01-02 15:04")
 }
 
 func printedBy(order models.Order) string {
