@@ -2,6 +2,19 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { Printer } from 'lucide-vue-next';
 import FlashToast from '@/components/ui/FlashToast.vue';
+import { roleLabels } from '@/lib/labels';
+import type { Role } from '@/types';
+
+const demoPassword = '123';
+const demoAccounts: { name: string; username: string; role: Role }[] = [
+    { name: 'مدير النظام', username: 'admin', role: 'admin' },
+    { name: 'رنا الخطيب', username: 'rana', role: 'receptionist' },
+    { name: 'سامي العمري', username: 'sami', role: 'operator' },
+    { name: 'خالد النسور', username: 'khaled', role: 'operator' },
+    { name: 'هبة القاضي', username: 'heba', role: 'delivery' },
+    { name: 'ندى الشوبكي', username: 'nada', role: 'delivery' },
+    { name: 'محمود الحياري', username: 'mahmoud', role: 'admin' },
+];
 
 const form = useForm({
     username: '',
@@ -11,6 +24,12 @@ const form = useForm({
 
 function submit() {
     form.post('/login', { onFinish: () => form.reset('password') });
+}
+
+function fillAccount(username: string) {
+    form.username = username;
+    form.password = demoPassword;
+    form.clearErrors();
 }
 </script>
 
@@ -79,6 +98,29 @@ function submit() {
                     دخول
                 </button>
             </form>
+
+            <section class="mt-4 rounded-xl border border-line bg-white p-4" aria-labelledby="demo-accounts">
+                <h2 id="demo-accounts" class="text-sm font-semibold text-navy-900">حسابات تجريبية</h2>
+                <p class="mt-1 text-xs text-slate-500">
+                    اختر حساباً لتعبئة البيانات، كلمة المرور لجميع الحسابات:
+                    <span dir="ltr" class="font-mono font-semibold text-slate-700">{{ demoPassword }}</span>
+                </p>
+                <ul class="mt-3 divide-y divide-line">
+                    <li v-for="account in demoAccounts" :key="account.username">
+                        <button
+                            type="button"
+                            class="flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-start hover:bg-navy-50"
+                            @click="fillAccount(account.username)"
+                        >
+                            <span>
+                                <span class="block text-sm font-medium text-slate-800">{{ account.name }}</span>
+                                <span class="block text-xs text-slate-500">{{ roleLabels[account.role] }}</span>
+                            </span>
+                            <span dir="ltr" class="font-mono text-sm text-accent-700">{{ account.username }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </section>
         </div>
         <FlashToast />
     </main>
